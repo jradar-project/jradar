@@ -1,0 +1,520 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Additional permission under GPL section 7: see LICENSE_EXCEPTION.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>jRadar</title>
+<style>
+/* Look only. Another style sheet can replace this block. */
+:root{color-scheme:dark;--bg:#0b1016;--card:#1b2430;--line:#334252;--text:#e8f0f2;--muted:#8fa3ad;--accent:#2e9e5b;--warn:#ffd23f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-bottom:1px solid var(--line)}
+h1{font-size:1.1rem;margin:0;flex:1}
+main{max-width:40rem;margin:auto;padding:1rem;padding-bottom:5rem}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:1rem .3rem;color:var(--muted)}
+nav button[aria-current]{color:var(--text);box-shadow:inset 0 3px var(--accent)}
+h2{font-size:1rem;margin:0 0 .7rem}
+section>div,form{background:var(--card);border-radius:.6rem;padding:1rem;margin-bottom:1rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:0}
+.left dd{text-align:left}a{color:inherit}dt{color:var(--muted)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+label{display:block;margin-bottom:.9rem}label span{display:block;color:var(--muted);font-size:.9rem;margin-bottom:.2rem}
+input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:.4rem;padding:.6rem;width:100%}
+button{cursor:pointer;background:var(--accent);border-color:var(--accent);color:#fff}
+button.plain{background:none;border-color:var(--line);color:var(--text)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+label .withbutton{display:flex;gap:.5rem;font-size:inherit;color:inherit;margin:0}
+.icon{width:3.2rem;flex:none;padding:.5rem}
+.icon svg{display:block;width:1.5rem;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#eye[aria-pressed=false] .slash{display:none}
+dialog{width:min(30rem,calc(100% - 2rem));max-height:calc(100% - 2rem);overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:.6rem;padding:1.2rem}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:1.1rem}dialog h3{font-size:1rem;margin:1rem 0 .2rem}dialog p{margin:.2rem 0 .8rem}
+dialog dl{margin-bottom:1rem}dialog dt{color:var(--text);font-family:ui-monospace,monospace}dialog dd{text-align:left;color:var(--muted)}
+dialog form{padding:0;margin:0}
+.swatch{flex:none;width:2.6rem;border:1px solid var(--line);border-radius:.4rem}
+label.gap{margin-top:1rem}
+.places{margin:0 0 1rem;padding:0}.places li{display:block;padding:.2rem 0;border:0}.places button{width:100%;text-align:left}.places:empty{display:none}
+.j{color:var(--accent)}
+progress{width:100%;height:.8rem;accent-color:var(--accent);margin:.4rem 0}#updatechanges:empty,#updatebuttons:empty{display:none}#updatechanges dd p{margin:.1rem 0}#updatebuttons{margin:.6rem 0}
+label.inline{display:grid;grid-template-columns:1fr 7rem;align-items:center;margin:.3rem 0}
+label.check{display:flex;align-items:center;gap:.7rem;margin:0}label.check input{width:1.3rem;height:1.3rem;margin:0;accent-color:var(--accent)}
+.tabs{display:flex;gap:.4rem;padding:.4rem!important}.tabs button{background:none;border-color:transparent;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--accent);color:#fff}
+#favorites label.check,#favorites ul+button{margin:1rem 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.hint{color:var(--muted);font-size:.9rem;margin:.3rem 0 0}
+ul{list-style:none;margin:0 0 .5rem;padding:0}
+li{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;align-items:center;padding:.7rem 0;border-top:1px solid var(--line)}
+li b{overflow-wrap:anywhere}li .hint{margin:0}li div{display:flex;gap:.5rem}li button{width:auto;padding:.45rem .7rem}
+@media(max-width:30rem){li{grid-template-columns:1fr}li div button{flex:1}}
+.message{min-height:1.5em;margin:.6rem 0 0}.warn{color:var(--warn)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1><span class="j">j</span>Radar</h1><span id="state" class="hint" role="status"></span></header>
+<main>
+<form id="login" hidden>
+  <h2>Log in</h2>
+  <label><span>Password (set on the device)</span><span class="withbutton"><input id="password" type="password" autocomplete="current-password" required>
+  <button id="eye" type="button" class="plain icon" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 20 20 4"/></svg></button></span></label>
+  <button>Log in</button><p class="message warn" role="alert"></p>
+</form>
+<section id="overview" hidden><div><h2>Overview</h2><dl id="facts"></dl></div>
+<div id="activebox" hidden><h2>Active emergencies</h2><ul id="activelist"></ul><p class="message" role="status"></p></div>
+<div><h2>Help for the display</h2><dl id="help2" class="left"><dt>Just try it</dt><dd>Tap anything that looks like a button or has its color. Deleting and restarting always ask first.</dd><dt>Aircraft</dt><dd>Tap one for details and route. The arrow follows it, the star saves it as favorite.</dd><dt>Map</dt><dd>Drag it with your finger. The house brings you back.</dd><dt>Range</dt><dd>Plus and minus, or tap the value between them for a list.</dd><dt>Altitude</dt><dd>Drag the handles or the bar between them. Tap the scale to type a value.</dd><dt>Star</dt><dd>Saved views and flights, and the search for places and aircraft.</dd><dt>Keyboard symbol</dt><dd>Type any value that is not in the list.</dd></dl></div></section>
+<section id="favorites" hidden>
+<div class="tabs" role="tablist"><button role="tab" id="tabviews" aria-controls="viewspanel">Views</button><button role="tab" id="tabtraffic" aria-controls="trafficpanel">Traffic</button></div>
+<div id="viewspanel" role="tabpanel" aria-labelledby="tabviews">
+  <p class="hint">What the map shows: center, range, altitude and display.</p>
+  <ul id="viewlist"></ul>
+  <button id="viewnew">New view</button></div>
+<div id="trafficpanel" role="tabpanel" aria-labelledby="tabtraffic" hidden>
+  <label><span>Find a favorite, a flight or an aircraft</span><input id="find" type="search" autocomplete="off" placeholder="Name, LH123 or D-AIUJ"></label>
+  <button id="world" class="plain" disabled>Search flight or aircraft worldwide</button>
+  <ul id="hits"></ul>
+  <label class="check"><input id="only" type="checkbox"> Show only marked traffic on the radar</label>
+  <ul id="trafficlist"></ul>
+  <button id="trafficnew">New flight or aircraft</button></div>
+<p id="favmessage" class="message" role="status"></p>
+<form id="favform" hidden>
+  <h2 id="favtitle"></h2>
+  <label><span>Name</span><input id="favname" maxlength="31" required></label>
+  <label class="fortraffic"><span>What</span><select id="favkind"><option value="flight">Flight (callsign)</option><option value="aircraft">Aircraft (registration)</option></select></label>
+  <label><span id="favtargetlabel">Center</span><span class="withbutton"><input id="favtarget" autocomplete="off" spellcheck="false" aria-describedby="favfound">
+  <button id="favhelp" type="button" class="plain icon" aria-label="Help for the center">?</button></span>
+  <p id="favfound" class="hint" role="status"></p></label>
+  <ul id="favplaces" class="places" aria-label="Places found"></ul>
+  <label class="forviews"><span>Range</span><select id="favrange"></select></label>
+  <div class="row forviews"><label><span>Upper limit</span><select id="favhigh"></select></label>
+  <label><span>Lower limit</span><select id="favlow"></select></label></div>
+  <label class="check forviews"><input id="favrings" type="checkbox"> Range rings</label>
+  <label class="check fortraffic"><input id="favmarked" type="checkbox"> Mark on the radar</label>
+  <div class="row"><button>Save</button><button id="favcancel" type="button" class="plain">Cancel</button></div>
+  <p class="message warn" role="alert"></p>
+</form>
+</section>
+<section id="settings" hidden>
+<div class="tabs" role="tablist"><button role="tab" id="setmap">Map</button><button role="tab" id="settraffic">Traffic</button><button role="tab" id="setvisual">Visual</button><button role="tab" id="setsystem">System</button></div>
+<section id="mappanel" role="tabpanel" aria-labelledby="setmap">
+<form id="viewform">
+  <h2>Map</h2>
+  <label><span>Center</span><span class="withbutton"><input id="center" autocomplete="off" spellcheck="false" placeholder="City, airport, coordinates or link" aria-describedby="found">
+  <button id="clear" type="button" class="plain icon" aria-label="Clear center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <button id="help" type="button" class="plain icon" aria-label="Help for the center">?</button></span>
+  <p id="found" class="hint" role="status"></p></label>
+  <ul id="centerplaces" class="places" aria-label="Places found"></ul>
+  <label><span>Range</span><select id="range"></select></label>
+  <div class="row"><label><span>Upper limit</span><select id="high"></select></label>
+  <label><span>Lower limit</span><select id="low"></select></label></div>
+  <p class="hint">GND includes traffic on the ground, GND to GND shows only that. From 0 ft on: only flying traffic.</p>
+  <button>Show on the device</button><p class="message" role="status"></p>
+</form>
+<div id="layerbox" hidden><h2>Layers</h2>
+  <p class="hint">auto: depends on the range.</p>
+  <div id="layers"></div><p id="layermessage" class="message" role="status"></p></div>
+</section>
+<section id="settrafficpanel" role="tabpanel" aria-labelledby="settraffic" hidden>
+<div id="emergencybox"><h2>Emergency alerts</h2>
+  <label><span>Report aircraft with squawk 7500, 7600 or 7700</span><select id="emergency"></select></label>
+  <p class="hint">A red button appears on the radar of the device.</p><p class="message" role="status"></p></div>
+<div><label class="check"><input id="only2" type="checkbox"> Show only marked traffic on the radar</label><p id="only2message" class="message" role="status"></p></div>
+</section>
+<section id="visualpanel" role="tabpanel" aria-labelledby="setvisual" hidden>
+<div><h2>Display</h2>
+  <label><span>Theme</span><select id="theme"></select></label>
+  <label class="check gap"><input id="rings" type="checkbox"> Range rings</label>
+  <label class="gap"><span>Aircraft symbols</span><select id="planes"><option value="1">planes</option><option value="0">arrows</option></select></label>
+  <label class="gap"><span>Color of the aircraft</span><span class="withbutton"><i id="aircraftswatch" class="swatch"></i><select id="aircraftcolor"></select></span></label>
+  <label class="gap"><span>Color of the range rings</span><span class="withbutton"><i id="ringswatch" class="swatch"></i><select id="ringcolor"></select></span></label>
+  <label class="gap"><span>Plus button at the range</span><select id="plus"><option value="0">larger range</option><option value="1">zoom in</option></select></label><p id="ringsmessage" class="message" role="status"></p></div>
+</section>
+<section id="systempanel" role="tabpanel" aria-labelledby="setsystem" hidden>
+<div id="updatebox" hidden><h2>Updates</h2>
+  <p id="updatetext"></p><p id="updateproblem" class="hint"></p>
+  <progress id="updatebar" max="100" value="0" hidden></progress>
+  <dl id="updatechanges" class="left"></dl>
+  <div id="updatebuttons" class="row"></div>
+  <label class="check gap"><input id="updatedaily" type="checkbox"> Look for a new version once a day</label>
+  <label class="check gap"><input id="updatetest" type="checkbox"> Also test versions, they may have errors</label>
+  <p id="updatemessage" class="message" role="status"></p></div>
+<div><h2>System</h2>
+  <p class="hint">WiFi and password are set on the device.</p>
+  <p><button id="restart" class="plain">Restart device</button></p>
+  <p><button id="logout" class="plain">Log out</button></p><p class="message" role="status"></p>
+</div>
+<div><h2>Factory settings</h2>
+  <p class="hint">Erases WiFi, password, favorites and all settings, for example before you give the device away. The program and the files on the SD card stay. Afterwards this page cannot be reached until the device is set up again on its display.</p>
+  <form id="resetform"><label><span>Password of this page</span><input id="resetpassword" type="password" autocomplete="off" required></label>
+  <button class="plain">Erase everything</button><p class="message" role="status"></p></form>
+</div>
+<div><h2>About and licenses</h2><dl class="left">
+  <dt>This program</dt><dd>Free software, <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPL 3.0 or later</a>, without any warranty. <a href="https://github.com/jradar-project/jradar" target="_blank" rel="noopener noreferrer">Source code</a></dd>
+  <dt>Flight data</dt><dd><a href="https://adsb.fi" target="_blank" rel="noopener noreferrer">adsb.fi</a>, for personal, non-commercial use</dd>
+  <dt>Airports</dt><dd>Runways: <a href="https://ourairports.com" target="_blank" rel="noopener noreferrer">OurAirports</a> (public domain). Taxiways, terminals, buildings: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL)</dd>
+  <dt>Map</dt><dd>Shores, rivers, borders: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener noreferrer">Natural Earth</a> (public domain). Cities: <a href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</dd>
+  <dt>Airline codes, routes</dt><dd><a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener noreferrer">Virtual Radar Server</a> (CC0)</dd>
+  <dt>Software</dt><dd>LVGL, ArduinoJson (MIT), LovyanGFX (MIT, BSD), Arduino core for ESP32 (LGPL 2.1), ESP-IDF (Apache 2.0)</dd>
+  <dt>Font</dt><dd>Montserrat, Noto Sans Mono (SIL Open Font License), Font Awesome Free</dd></dl></div>
+</section>
+</section>
+</main>
+<dialog id="otherbox" aria-labelledby="othertitle"><form id="otherform">
+  <h2 id="othertitle"></h2>
+  <label><span id="otherhint"></span><input id="otherinput" autocomplete="off" required></label>
+  <p class="message warn" role="alert"></p>
+  <div class="row"><button>OK</button><button id="othercancel" type="button" class="plain">Cancel</button></div>
+</form></dialog>
+<dialog id="helpbox" aria-labelledby="helptitle">
+  <h2 id="helptitle">How to enter the center</h2>
+  <h3>As a place</h3>
+  <p>Type a city like Hamburg or an airport like EDDH or HAM and choose from the list. The places come from the SD card of the device.</p>
+  <h3>From Google Maps</h3>
+  <p>Move the map until the point is in the middle. Copy the link from the browser's address bar (not from "Share") and paste it into the field.</p>
+  <h3>As coordinates</h3>
+  <p>Latitude first, then longitude, with a slash or a space between them.</p>
+  <dl>
+    <dt>50.0333/8.5706</dt><dd>decimal degrees</dd>
+    <dt>-33.95/151.18</dt><dd>minus means south or west</dd>
+    <dt>N5002.0/E00834.2</dt><dd>degrees and minutes</dd>
+    <dt>N50/W30</dt><dd>whole degrees</dd>
+  </dl>
+  <p>The line below the field shows the same position in the other notation. Check it before you save.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<nav id="nav" hidden></nav>
+<script>
+"use strict";
+// --- text to coordinate (tested by test/test_web.js) ---
+function readCenter(text){
+  text=text.trim();
+  let t=text;
+  if(/^https?:/i.test(t)){
+    try{t=decodeURIComponent(t)}catch(e){}
+    const n="(-?\\d+(?:\\.\\d+)?)";
+    // The middle of the map counts, everything else only without it.
+    const m=t.match(new RegExp("@"+n+","+n))||t.match(new RegExp("[?&](?:q|query|ll|center)=(?:loc:)?"+n+",\\s*"+n))||t.match(new RegExp("!3d"+n+"!4d"+n));
+    if(!m)return{error:/goo\.gl/i.test(t)?"Short links contain no coordinate. Open it in a browser and copy the long link from the address bar.":"No coordinate in this link."};
+    return{...check(+m[1],+m[2]),link:true};
+  }
+  const two=t.match(/^(.*?[^\s\/,])(?:\s*[\/,]\s*|\s+)(.*)$/);
+  const one=t.match(/^(?:[NS]\d+(?:\.\d+)?|-?\d+(?:\.\d+)?|\d+(?:\.\d+)?[NS])$/i);
+  if(one)return{code:"longitude",error:"Longitude is missing."};
+  if(!two)return{code:"invalid",error:EXAMPLE};
+  const a=two[1].match(/^([NS]|-)?(\d+)((?:\.\d+)?)([NS])?$/i),b=two[2].match(/^([EW]|-)?(\d+)((?:\.\d+)?)([EW])?$/i);
+  if(!a||a[1]&&a[4])return{code:"invalid",error:EXAMPLE};
+  if(!two[2])return{code:"longitude",error:"Longitude is missing."};
+  if(!b||b[1]&&b[4])return{code:"invalid",error:EXAMPLE};
+  const part=(m,digits)=>{
+    const sign=(m[1]||m[4]||"").toUpperCase(),letters=/[A-Z]/.test(sign);let v=+(m[2]+m[3]);
+    if(letters&&(m[3]||m[2].length>digits-2)){if(m[2].length!==digits)return{bad:"digits"};const d=Math.floor(v/100),min=v-d*100;if(min>=60)return{bad:"minutes"};v=d+min/60}
+    return{v:/[SW-]/.test(sign)?-v:v,letters};
+  };
+  const x=part(a,4),y=part(b,5);
+  if(x.bad==="digits")return{code:"latdigits",error:"With N or S: whole degrees like N50, or 4 digits like N5030.0"};
+  if(x.bad||(!x.bad&&y.bad==="minutes"))return{code:"minutes",error:"Minutes must be below 60."};
+  if(y.bad)return{code:"londigits",error:"With E or W: whole degrees like E8, or 5 digits like E00834.2"};
+  if(x.letters!==y.letters)return{code:"invalid",error:EXAMPLE};
+  return check(x.v,y.v,x.letters);
+}
+const EXAMPLE="Example: Hamburg, EDDH, 50.0333 / 8.5706 or N5002.0/E00834.2";
+function check(lat,lon,letters){
+  return Math.abs(lat)<=85&&Math.abs(lon)<=180?{lat,lon,letters:!!letters}:{code:"range",error:"Latitude or longitude is out of range."};
+}
+const decimal=c=>c.lat.toFixed(4)+" / "+c.lon.toFixed(4);
+function minutes(c){
+  const f=(v,plus,minus,n)=>{const t=Math.round(Math.abs(v)*600);return(v<0?minus:plus)+String(Math.floor(t/600)).padStart(n,"0")+String(Math.floor(t%600/10)).padStart(2,"0")+"."+t%10};
+  return f(c.lat,"N","S",2)+"/"+f(c.lon,"E","W",3);
+}
+// The changed limit pushes the other one along, as in radar/altitude_band.hpp.
+function pushBand(low,high,upperChanged){
+  if(low===high&&(low===-1||low===500)||high>0&&low<high)return[low,high];
+  if(upperChanged)return[high===-1?-1:high<=50?0:high-50,high];
+  return[low,low>=400?500:Math.max(low,0)+50];
+}
+// What was typed instead of choosing from a list, with the rules of the MCDU pages. null: not valid.
+function readLevel(text,upper){
+  const t=text.toUpperCase().replace(/\s/g,""),m=t.match(/^(?:FL)?(\d{1,3})$/);
+  if(t==="GND")return -1;
+  if(!m)return null;
+  const level=+m[1];
+  return level>600||(upper&&!level)?null:level>400?500:level;
+}
+function readNumber(text,low,high){
+  const t=text.toUpperCase().replace(/\s/g,"").replace(",",".").replace(/NM$/,"");
+  return /^(\d+\.?\d*|\.\d+)$/.test(t)&&+t>=low&&+t<=high?+t:null;
+}
+// --- end ---
+const $=id=>document.getElementById(id),pages={overview:"Overview",favorites:"Favorites",settings:"Settings"};
+let page="overview",state=null,edited=false,timer,editing=0;
+async function call(path,body){
+  const r=await fetch("/api/"+path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===401&&path!=="login"){showLogin();throw new Error("Please log in again.")}
+  if(!r.ok)throw new Error(data.error||"Error "+r.status);
+  return data;
+}
+let shownEmergencies="";
+function showEmergencies(list){
+  const text=JSON.stringify(list);if(text===shownEmergencies)return;shownEmergencies=text;
+  $("activebox").hidden=!list.length;
+  $("activelist").replaceChildren(...list.map(e=>{
+    const li=document.createElement("li"),what=document.createElement("span"),b=document.createElement("button");
+    what.textContent=[e.name,e.type,e.code+" "+({7500:"unlawful interference",7600:"radio failure"}[e.code]||"emergency"),e.nm+" NM from the center"].filter(Boolean).join(", ");
+    b.textContent="Follow on the display";b.className="plain";b.setAttribute("aria-label","Follow "+e.name+" on the display");
+    b.onclick=async()=>{const m=document.querySelector("#activebox .message");try{await call("emergency",{show:e.hex});m.className="message";m.textContent="The display follows "+e.name+"."}catch(x){m.className="message warn";m.textContent=x.message}};
+    li.append(what,b);return li}));
+}
+function showLogin(){
+  clearTimeout(timer);state=null;edited=false;lists={views:[],traffic:[],max:20};searching++;$("hits").replaceChildren();$("viewlist").replaceChildren();$("trafficlist").replaceChildren();$("favform").hidden=true;$("state").textContent="";$("nav").hidden=true;
+  for(const p in pages)$(p).hidden=true;
+  reveal(false);$("login").hidden=false;$("password").focus();
+}
+function show(p){
+  if(p==="favorites")loadFavorites();
+  page=p;$("login").hidden=true;$("nav").hidden=false;
+  for(const q in pages)$(q).hidden=q!==p;
+  if(p==="settings")showUpdate();
+  for(const b of $("nav").children)b.dataset.page===p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
+}
+const bandOk=(low,high)=>low===high&&(low===-1||low===500)||high>0&&low<high,BAND="The upper limit must be above the lower one.";
+const bandText=v=>v.high===-1?"GND only":v.low>=500?">FL400 only":fl(v.low)+" to "+fl(v.high);
+const fl=v=>v>=500?">FL400":v===-1?"GND":v===0?"0 ft":"FL"+String(v).padStart(3,"0");
+// The device allows values between those of the lists.
+const nm=v=>v+" NM",within=v=>v===0?"off":v===99999?"worldwide":"within "+v+" NM";
+// Before the entry "other value", if there is one.
+function pick(id,v,name=fl){const s=$(id);if(![...s.options].some(o=>+o.value===v))s.add(new Option(name(v),v),[...s.options].find(o=>o.value==="other")||null);s.value=v;s.dataset.last=v}
+const OTHER={
+  range:{title:"Range",hint:"0.5 to 250 NM",mode:"decimal",name:v=>nm(v),read:t=>{const v=readNumber(t,.5,99999);return v===null?null:Math.min(250,Math.round(v*10)/10)}},
+  low:{title:"Lower limit",hint:"Enter FL (ft x 100) or GND",name:v=>fl(v),read:t=>readLevel(t,false)},
+  high:{title:"Upper limit",hint:"Enter FL (ft x 100) or GND",name:v=>fl(v),read:t=>readLevel(t,true)},
+  emergency:{title:"Distance",hint:"10 to 10800 NM",mode:"decimal",name:v=>within(v),read:t=>{const v=readNumber(t,10,10800);return v===null?null:Math.floor(v)}}};
+let otherSelect=null;
+const kindOf=s=>OTHER[s.id.replace(/^fav/,"")];
+// Comes before the functions of the lists themselves, which see only real values.
+document.addEventListener("change",e=>{const s=e.target;if(s.tagName!=="SELECT"||!kindOf(s))return;
+  if(s.value!=="other"){s.dataset.last=s.value;return}
+  e.stopImmediatePropagation();const k=kindOf(s);otherSelect=s;s.value=s.dataset.last;
+  $("othertitle").textContent=k.title;$("otherhint").textContent=k.hint;$("otherinput").inputMode=k.mode||"text";$("otherinput").value="";
+  $("otherform").querySelector(".message").textContent="";$("otherbox").showModal();$("otherinput").focus()},true);
+$("otherform").onsubmit=e=>{e.preventDefault();const k=kindOf(otherSelect),v=k.read($("otherinput").value);
+  if(v===null){e.target.querySelector(".message").textContent="Not possible. "+k.hint;return}
+  $("otherbox").close();pick(otherSelect.id,v,k.name);for(const n of["input","change"])otherSelect.dispatchEvent(new Event(n,{bubbles:true}))};
+$("othercancel").onclick=()=>$("otherbox").close();
+function fill(select,values,name){select.replaceChildren(...values.map(v=>new Option(name(v),v)));if(kindOf(select))select.add(new Option("other value...","other"));select.dataset.last=select.value}
+// Same list as src/ui/palette.hpp: names and colors on dark and light background. 0: color of the theme.
+const COLORS=[["White","Black","FFFFFF","101820"],["Cream","Umber","FFEBB0","453707"],["Yellow","Yellow","FFD23F","9C7400"],["Lemon","Olive","EEFF4A","7E8500"],["Lime","Lime","A8F02C","3F8F00"],["Green","Green","35D455","00571A"],["Mint","Mint","A6F7CC","3E9672"],["Turquoise","Turquoise","1FD6B4","006E6E"],["Cyan","Cyan","2FE0FF","0090B4"],["Ice","Petrol","C2E9FF","1E4B66"],["Sky","Sky","74B9FF","3C82E0"],["Blue","Blue","3F86FF","1236C4"],["Indigo","Indigo","8A8CFF","3A2C8C"],["Violet","Violet","B46BFF","7A2CE0"],["Lavender","Lavender","DCC8FF","8E72C0"],["Sand","Brown","CFA878","8A4F1C"]];
+const THEMES=["Night","Day","MCDU"],LAYERS=["Runways","Taxiways","Terminals","Buildings","Gates","Shores","Rivers","Borders","Cities"],MODES=["auto","on","off"];
+const COLORFIELDS=[["aircraftcolor","aircraftColor","aircraftswatch"],["ringcolor","ringColor","ringswatch"]];
+function colors(s){const light=s.dark?0:1;
+  for(const[id,key,swatch]of COLORFIELDS){const e=$(id),c=COLORS[s[key]-1];
+    if(document.activeElement!==e){fill(e,COLORS.map((_,i)=>i+1),i=>COLORS[i-1][light]);e.add(new Option("color of the theme",0),0);e.value=s[key]}
+    $(swatch).style.background=c?"#"+c[2+light]:"none"}}
+function render(){
+  const s=state,v=s.view;
+  const time=t=>t<60?t+" s":t<3600?Math.floor(t/60)+" min":Math.floor(t/3600)+" h "+Math.floor(t%3600/60)+" min";
+  const data=!s.data.has?"waiting":s.data.ok?"good, "+s.data.age+" s old":"problem ("+s.data.http+"), "+s.data.age+" s old";
+  const facts={"Flight data":data,...(v.followed?{"Following":v.followed}:{}),"Aircraft":s.data.aircraft,"Center":(v.place?v.place+", ":"")+decimal(v)+(v.following?" (following an aircraft)":""),"Range":v.range+" NM","Altitude":bandText(v),"Emergency alerts":!s.emergencyNm?"off":within(s.emergencyNm)+(s.emergencies.length?", "+s.emergencies.length+" active":", none active"),"SD card":s.card?"in use":"none",...(s.weakPower?{"Power supply":"too weak, the device restarted"}:{}),"WiFi signal":s.rssi+" dBm ("+(s.rssi>=-65?"good":s.rssi>=-75?"medium":"poor")+")","Running for":time(s.uptime),"Free memory":Math.round(s.heap/1024)+" KB (lowest "+Math.round(s.heapMin/1024)+")","Version":s.version};
+  $("facts").replaceChildren(...Object.entries(facts).flatMap(([k,x])=>{const a=document.createElement("dt"),b=document.createElement("dd");a.textContent=k;b.textContent=x;return[a,b]}));
+  showEmergencies(s.emergencies);
+  if(document.activeElement!==$("emergency"))pick("emergency",s.emergencyNm,within);
+  $("rings").checked=s.rings;if(document.activeElement!==$("plus"))$("plus").value=+s.plusZoomsIn;if(document.activeElement!==$("planes"))$("planes").value=+s.planes;$("only").checked=$("only2").checked=s.trafficOnly;colors(s);
+  if(document.activeElement!==$("theme"))$("theme").value=s.theme;
+  $("layerbox").hidden=!s.layers.length;s.layers.forEach((m,i)=>{const e=$("layer"+i);if(document.activeElement!==e)e.value=m});
+  if(!edited){$("center").value=decimal(v);setPlace("center",v.place);pick("range",v.range,nm);pick("low",v.low);pick("high",v.high);$("found").textContent=placeText("center",v);$("found").className="hint"}
+}
+async function update(){
+  clearTimeout(timer);
+  try{state=await call("state");$("state").textContent="connected";$("state").className="hint";
+    if(!$("login").hidden||$("nav").hidden)show(page);render()}
+  catch(e){if(!$("login").hidden)return;$("state").textContent="no connection";$("state").className="hint warn"}
+  timer=setTimeout(update,document.hidden?15000:3000);
+}
+function reveal(on){$("password").type=on?"text":"password";$("eye").setAttribute("aria-pressed",on);$("eye").setAttribute("aria-label",on?"Hide password":"Show password")}
+$("eye").onclick=()=>{reveal($("password").type==="password");$("password").focus()};
+$("login").onsubmit=async e=>{e.preventDefault();const m=e.target.querySelector(".message"),b=e.target.querySelector("button");m.textContent="";b.disabled=true;
+  try{await call("login",{password:$("password").value});$("password").value="";reveal(false);$("login").hidden=true;await update()}catch(x){m.textContent=x.message}b.disabled=false};
+$("viewform").oninput=()=>{edited=true;document.querySelector("#viewform .message").textContent=""};
+$("center").addEventListener("input",()=>{
+  if(findPlaces("center","centerplaces","found",p=>{edited=true;$("found").textContent=p.title+" = "+minutes(p)}))return;
+  const c=readCenter($("center").value),f=$("found");
+  f.textContent=c.error||(c.link?"= "+decimal(c)+" = "+minutes(c):"= "+(c.letters?decimal(c):minutes(c)));f.className=c.error?"hint warn":"hint"});
+// A text without digits is a city or an airport: the device looks it up on its SD card.
+const isPlace=t=>{t=t.trim();return t.length>1&&t.length<=40&&!/\d|:\/\//.test(t)};
+let placeTimer,placeSearch=0;
+// The name belongs to the text in the field: gone as soon as the text is changed.
+const placeNames={};
+const setPlace=(input,name)=>{placeNames[input]={name:name||"",text:$(input).value}};
+const placeName=input=>{const p=placeNames[input];return p&&p.text===$(input).value?p.name:""};
+const placeText=(input,c)=>(placeName(input)?placeName(input)+" = ":"= ")+minutes(c);
+function findPlaces(input,list,status,choose){
+  const mine=++placeSearch,text=$(input).value.trim();clearTimeout(placeTimer);$(list).replaceChildren();
+  if(!isPlace(text))return false;
+  $(status).className="hint";$(status).textContent="Searching...";
+  placeTimer=setTimeout(async()=>{
+    try{const d=await call("places",{text});if(mine!==placeSearch)return;
+      $(status).textContent=d.list.length?"Please choose:":"Nothing found.";
+      $(list).replaceChildren(...d.list.map(p=>{
+        const li=document.createElement("li"),b=document.createElement("button"),h=document.createElement("span");
+        b.type="button";b.className="plain";b.textContent=p.title;h.className="hint";h.textContent=" "+p.detail;b.append(h);
+        b.onclick=()=>{$(input).value=decimal(p);setPlace(input,p.title);$(list).replaceChildren();choose(p)};li.append(b);return li}))}
+    catch(e){if(mine===placeSearch){$(status).textContent=e.message;$(status).className="hint warn"}}
+  },300);
+  return true;
+}
+$("help").onclick=()=>$("helpbox").showModal();
+$("helpbox").onclick=e=>{if(e.target===$("helpbox"))$("helpbox").close()};
+$("clear").onclick=()=>{const c=$("center");c.value="";edited=true;$("found").textContent="";findPlaces("center","centerplaces","found");c.focus()};
+$("viewform").onsubmit=async e=>{e.preventDefault();const m=e.target.querySelector(".message"),c=readCenter($("center").value);
+  const low=+$("low").value,high=+$("high").value;m.className="message warn";
+  if(c.error){m.textContent=c.error;return}
+  if(!bandOk(low,high)){m.textContent=BAND;return}
+  try{await call("view",{lat:c.lat,lon:c.lon,place:placeName("center"),range:+$("range").value,low,high});edited=false;m.className="message";m.textContent="Saved.";setTimeout(update,600)}
+  catch(x){m.textContent=x.message}};
+fill($("theme"),THEMES.map((_,i)=>i),i=>THEMES[i]);
+$("theme").onchange=async()=>{const m=$("ringsmessage"),v=+$("theme").value;$("theme").blur();
+  try{await call("display",{theme:v});m.className="message";m.textContent="Saved.";setTimeout(update,600)}catch(e){m.className="message warn";m.textContent=e.message}};
+$("layers").append(...LAYERS.map((name,i)=>{const l=document.createElement("label"),t=document.createElement("span"),e=document.createElement("select");
+  l.className="inline";t.textContent=name;e.id="layer"+i;fill(e,[0,1,2],m=>MODES[m]);
+  e.onchange=async()=>{const m=$("layermessage");e.blur();try{await call("display",{layer:i,mode:+e.value});m.className="message";m.textContent="Saved."}catch(x){m.className="message warn";m.textContent=x.message}};
+  l.append(t,e);return l}));
+fill($("emergency"),[0,100,250,500,1000,99999],within);
+$("emergency").onchange=async()=>{const m=document.querySelector("#emergencybox .message");
+  try{await call("emergency",{distance:+$("emergency").value});m.className="message";m.textContent="Saved."}catch(e){m.className="message warn";m.textContent=e.message}$("emergency").blur()};
+for(const[id,key]of[["plus","plusZoomsIn"],["planes","planes"]])$(id).onchange=async()=>{const m=$("ringsmessage");try{await call("display",{[key]:$(id).value==="1"});m.className="message";m.textContent="Saved."}catch(e){m.className="message warn";m.textContent=e.message}$(id).blur()};
+for(const[id,key]of COLORFIELDS)$(id).onchange=async()=>{const m=$("ringsmessage"),v=+$(id).value;$(id).blur();
+  try{await call("display",{[key]:v});state[key]=v;colors(state);m.className="message";m.textContent="Saved."}catch(e){m.className="message warn";m.textContent=e.message}};
+$("rings").onchange=async()=>{const m=$("ringsmessage"),on=$("rings").checked;
+  try{await call("display",{rings:on});m.className="message";m.textContent="Saved."}catch(e){m.className="message warn";m.textContent=e.message;$("rings").checked=!on}};
+// The same steps as on the device, see ui/update_screen.cpp.
+const mb=kb=>kb<1024?kb+" KB":(kb/1024).toFixed(1)+" MB";
+const UPDATE={
+  idle:u=>({text:"jRadar "+u.running,buttons:[["check","Check now"],...(u.cardIncomplete?[["fill","Load missing files to the SD card"]]:[])]}),
+  newest:u=>({text:"jRadar "+u.running+" is the newest version, checked "+(u.ago<60?"just now.":(u.ago<7200?Math.floor(u.ago/60)+" min":Math.floor(u.ago/3600)+" h")+" ago."),buttons:[["check","Check now"],...(u.cardIncomplete?[["fill","Load missing files to the SD card"]]:[])]}),
+  checking:()=>({text:"Looking for a new version...",buttons:[["cancel","Cancel"]]}),
+  available:u=>u.filling?{text:mb(u.totalKb)+" for map, search and routes will be loaded to the SD card.",buttons:[["load","Load"]]}
+    :{text:"Version "+u.name+" is there ("+mb(u.totalKb)+")."+(u.card?"":" An SD card is needed to install it."),buttons:u.card?[["load","Load"],["later","Later"],["skip","Skip"]]:[]},
+  loading:u=>({text:(u.filling?"Loading to the SD card":"Loading version "+u.name)+", "+mb(u.doneKb)+" of "+mb(u.totalKb)+". The radar goes on meanwhile, only a little slower.",bar:true,buttons:[["cancel","Cancel"]]}),
+  ready:u=>({text:"Version "+u.name+" is loaded. Installing takes half a minute, then the device restarts. Settings and favorites stay. If the new version does not work, the present one comes back by itself.",buttons:[["install","Install"],["later","Later"]]}),
+  installing:u=>({text:"Installing version "+u.name+". The device restarts by itself, then please log in again.",bar:true,buttons:[]}),
+  failed:u=>({text:"That did not work. What was loaded so far is kept.",buttons:[[u.name?"load":"check","Try again"]]})};
+let updateTimer;
+async function showUpdate(){
+  clearTimeout(updateTimer);if($("systempanel").hidden||$("settings").hidden)return;
+  try{const u=await call("update"),v=UPDATE[u.state](u);
+    $("updatebox").hidden=!u.possible;$("updatetext").textContent=v.text;
+    $("updateproblem").textContent=(u.wentBack&&!v.bar?"The last new version did not start properly. This is the one from before, it works as usual. ":"")+(u.problem?u.problem+(u.state==="loading"?", trying again":""):"");
+    $("updatebar").hidden=!v.bar;$("updatebar").value=u.totalKb?100*u.doneKb/u.totalKb:0;
+    $("updatechanges").replaceChildren(...u.changes.flatMap(c=>{const a=document.createElement("dt"),b=document.createElement("dd");a.textContent="New in "+c.name;b.append(...c.text.map(t=>{const p=document.createElement("p");p.textContent=t;return p}));return[a,b]}));
+    const key=u.state+u.filling+u.name+u.cardIncomplete;
+    if($("updatebuttons").dataset.key!==key){$("updatebuttons").dataset.key=key;$("updatebuttons").replaceChildren(...v.buttons.map(([action,label],i)=>{const b=document.createElement("button");b.type="button";b.textContent=label;if(i)b.className="plain";
+      b.onclick=async()=>{const m=$("updatemessage");m.textContent="";try{await call("update",{action});if(action==="later")m.textContent="It will be offered again tomorrow.";if(action==="skip")m.textContent="This version will not be offered again."}catch(e){m.className="message warn";m.textContent=e.message}showUpdate()};return b}))}
+    for(const n of["daily","test"])if(document.activeElement!==$("update"+n))$("update"+n).checked=u[n];
+  }catch(e){}
+  updateTimer=setTimeout(showUpdate,2000);
+}
+for(const n of["daily","test"])$("update"+n).onchange=async()=>{const e=$("update"+n),m=$("updatemessage");try{await call("update",{[n]:e.checked});m.className="message";m.textContent="Saved."}catch(x){m.className="message warn";m.textContent=x.message;e.checked=!e.checked}e.blur()};
+$("logout").onclick=async()=>{try{await call("logout",{})}catch(e){}showLogin()};
+$("resetform").onsubmit=async e=>{e.preventDefault();if(!confirm("Really erase WiFi, password, favorites and all settings?"))return;
+  const m=document.querySelector("#resetform .message"),p=$("resetpassword").value;$("resetpassword").value="";
+  try{await call("reset",{password:p});m.className="message";m.textContent="Everything is erased. The device starts like a new one."}catch(x){m.className="message warn";m.textContent=x.message}};
+$("restart").onclick=async e=>{if(!confirm("Restart the device?"))return;const m=document.querySelector("#systempanel .message");
+  try{await call("restart",{});m.textContent="Restarting. You will have to log in again."}catch(x){m.textContent=x.message}};
+let tab="views",lists={views:[],traffic:[],max:20};
+const summary=(list,f)=>list==="views"?(f.place||minutes(f))+", "+f.range+" NM, "+bandText(f)+(f.rings?"":", no rings"):(f.kind==="flight"?"Flight ":"Aircraft ")+f.target+(f.marked?"":", not marked");
+function favMessage(t,bad){const m=$("favmessage");m.textContent=t;m.className=bad?"message warn":"message"}
+function showTab(t){tab=t;for(const n of["views","traffic"]){$(n+"panel").hidden=n!==t;$("tab"+n).setAttribute("aria-selected",n===t)}$("favform").hidden=true;favMessage("")}
+async function loadFavorites(){try{lists=await call("favorites");$("viewnew").disabled=lists.views.length>=lists.max;$("trafficnew").disabled=lists.traffic.length>=lists.max;renderFavorites()}catch(e){favMessage(e.message,true)}}
+function renderFavorites(){fillList("views",$("viewlist"),lists.views,"No views yet.");
+  const q=$("find").value.trim().toLowerCase();fillList("traffic",$("trafficlist"),lists.traffic.filter(f=>(f.name+" "+f.target).toLowerCase().includes(q)),lists.traffic.length?"Nothing found.":"No flights or aircraft yet.")}
+function fillList(list,ul,items,empty){
+  if(!items.length){const p=document.createElement("li");p.className="hint";p.textContent=empty;ul.replaceChildren(p);return}
+  ul.replaceChildren(...items.map(f=>{
+    const li=document.createElement("li"),text=document.createElement("span"),b=document.createElement("b"),h=document.createElement("p"),d=document.createElement("div");
+    b.textContent=f.name;h.textContent=summary(list,f);h.className="hint";text.append(b,h);
+    const button=(label,cls,action)=>{const x=document.createElement("button");x.textContent=label;x.className=cls;x.setAttribute("aria-label",label+" "+f.name);x.onclick=action;d.append(x)};
+    button(list==="views"?"Show":"Follow","",async()=>{try{await call("favorites/show",{list,id:f.id});favMessage(list==="views"?"Shown on the device.":"The device is searching for "+f.target+".")}catch(e){favMessage(e.message,true)}});
+    button("Edit","plain",()=>editFavorite(list,f));
+    button("Delete","plain",async()=>{if(!confirm("Delete "+f.name+"?"))return;try{await call("favorites/delete",{list,id:f.id});await loadFavorites();favMessage("Deleted.")}catch(e){favMessage(e.message,true)}});
+    li.append(text,d);return li}));
+}
+function favTarget(){
+  const place=tab==="views",flight=$("favkind").value==="flight",t=$("favtarget"),f=$("favfound");
+  $("favtargetlabel").textContent=place?"Center":flight?"Callsign":"Registration";
+  t.placeholder=place?"City, airport, coordinates or link":flight?"Like DLH4AB (not LH123)":"Like D-AIUJ";
+  $("favhelp").hidden=!place;f.textContent="";f.className="hint";
+  if(!t.value.trim())return null;
+  if(place&&isPlace(t.value))return null;
+  if(place){const c=readCenter(t.value);f.textContent=c.error||(c.letters?"= "+decimal(c):placeText("favtarget",c));if(c.error){f.className="hint warn";return null}return{lat:c.lat,lon:c.lon,place:placeName("favtarget")}}
+  const v=t.value.toUpperCase().replace(/\s/g,"");
+  if(!/^[A-Z0-9-]{2,10}$/.test(v)){f.textContent="Only letters, digits and hyphen, 2 to 10 characters.";f.className="hint warn";return null}
+  return{target:v};
+}
+function editFavorite(list,f){
+  const place=list==="views";editing=f.id||0;$("favtitle").textContent=(editing?"Edit ":"New ")+(place?"view":"flight or aircraft");
+  for(const x of document.querySelectorAll(".forviews"))x.hidden=!place;for(const x of document.querySelectorAll(".fortraffic"))x.hidden=place;
+  $("favname").value=f.name||"";
+  if(place){$("favtarget").value=decimal(f);setPlace("favtarget",f.place);pick("favrange",f.range,nm);pick("favlow",f.low);pick("favhigh",f.high);$("favrings").checked=f.rings!==false}
+  else{$("favkind").value=f.kind||"flight";$("favtarget").value=f.target||"";$("favmarked").checked=f.marked!==false}
+  placeSearch++;$("favplaces").replaceChildren();$("favform").hidden=false;$("favform").querySelector(".message").textContent="";favTarget();favMessage("");
+  $("favform").scrollIntoView({block:"start"});$("favname").focus();
+}
+let searching=0;
+async function worldSearch(){
+  const mine=++searching;$("hits").replaceChildren();favMessage("Searching worldwide...");
+  try{
+    await call("search",{text:$("find").value});let d;
+    do{await new Promise(r=>setTimeout(r,700));if(mine!==searching)return;d=await call("search")}while(d.running);
+    if(d.failed){favMessage("No answer from adsb.fi. Please try again.",true);return}
+    favMessage(d.list.length?"":"Not found. Only aircraft with a signal right now can be found.",!d.list.length);
+    $("hits").replaceChildren(...d.list.map(a=>{
+      const li=document.createElement("li"),text=document.createElement("span"),b=document.createElement("b"),h=document.createElement("p"),box=document.createElement("div");
+      b.textContent=a.callsign||a.registration||a.hex;h.className="hint";
+      h.textContent=[a.registration,a.type,a.ground?"on ground":a.altitude!==undefined?a.altitude+" ft":""].filter(x=>x).join(", ");text.append(b,h);
+      const button=(label,cls,action)=>{const x=document.createElement("button");x.textContent=label;x.className=cls;x.onclick=action;box.append(x)};
+      button("Show","",async()=>{try{await call("search/show",{hex:a.hex});favMessage("The device follows "+b.textContent+".")}catch(e){favMessage(e.message,true)}});
+      if(a.callsign)button("Save flight","plain",()=>editFavorite("traffic",{kind:"flight",name:a.callsign,target:a.callsign}));
+      if(a.registration)button("Save aircraft","plain",()=>editFavorite("traffic",{kind:"aircraft",name:a.registration,target:a.registration}));
+      li.append(text,box);return li}));
+  }catch(e){favMessage(e.message,true)}
+}
+$("world").onclick=worldSearch;
+$("find").onkeydown=e=>{if(e.key==="Enter"&&!$("world").disabled)worldSearch()};
+$("find").oninput=()=>{$("world").disabled=!/^[A-Za-z0-9 -]{2,12}$/.test($("find").value.trim());renderFavorites()};
+const setTabs={setmap:"mappanel",settraffic:"settrafficpanel",setvisual:"visualpanel",setsystem:"systempanel"};
+function showSettings(t){for(const n in setTabs){$(setTabs[n]).hidden=n!==t;$(n).setAttribute("aria-selected",n===t)}if(state)showUpdate()}
+for(const n in setTabs)$(n).onclick=()=>showSettings(n);
+showSettings("setmap");
+for(const n of["views","traffic"])$("tab"+n).onclick=()=>showTab(n);
+showTab("views");
+$("viewnew").onclick=()=>editFavorite("views",{...state.view,rings:state.rings});
+$("trafficnew").onclick=()=>editFavorite("traffic",{});
+for(const n of["only","only2"])$(n).onchange=async()=>{const on=$(n).checked,say=(t,bad)=>{if(n==="only")favMessage(t,bad);else{$("only2message").textContent=t;$("only2message").className=bad?"message warn":"message"}};
+  try{await call("display",{trafficOnly:on});$("only").checked=$("only2").checked=on;say("Saved.")}catch(e){say(e.message,true);$(n).checked=!on}};
+$("favkind").onchange=()=>{$("favtarget").value="";favTarget()};
+$("favtarget").oninput=()=>{favTarget();
+  if(tab==="views")findPlaces("favtarget","favplaces","favfound",p=>{if(!$("favname").value.trim())$("favname").value=p.title;$("favfound").textContent=p.title+" = "+minutes(p)})};
+$("favhelp").onclick=()=>$("helpbox").showModal();
+$("favcancel").onclick=()=>{$("favform").hidden=true};
+$("favform").onsubmit=async e=>{e.preventDefault();const m=e.target.querySelector(".message"),t=favTarget(),low=+$("favlow").value,high=+$("favhigh").value,list=tab;
+  if(!t){m.textContent="Please check the "+$("favtargetlabel").textContent.toLowerCase()+".";return}
+  if(list==="views"&&!bandOk(low,high)){m.textContent=BAND;return}
+  const base={id:editing,name:$("favname").value.trim(),...t};
+  try{await call(list,list==="views"?{...base,range:+$("favrange").value,low,high,rings:$("favrings").checked}:{...base,kind:$("favkind").value,marked:$("favmarked").checked});
+    $("favform").hidden=true;await loadFavorites();favMessage("Saved.")}
+  catch(x){m.textContent=x.message}};
+for(const p of["fav",""]){
+fill($(p+"range"),[0.5,1,1.5,5,10,25,50,100,250],nm);
+fill($(p+"low"),[-1,0,50,100,150,200,250,300,350,400,500],fl);
+fill($(p+"high"),[-1,50,100,150,200,250,300,350,400,500],fl)}
+for(const p of["","fav"])for(const upper of[true,false])$(p+(upper?"high":"low")).addEventListener("change",()=>{
+  const[a,b]=pushBand(+$(p+"low").value,+$(p+"high").value,upper);pick(p+"low",a);pick(p+"high",b)});
+for(const p in pages){const b=document.createElement("button");b.textContent=pages[p];b.dataset.page=p;b.onclick=()=>show(p);$("nav").append(b)}
+update();
+</script>
+</body>
+</html>

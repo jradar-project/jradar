@@ -1,0 +1,8 @@
+.pio/
+__pycache__/
+.venv/
+# the private key for updates: never here
+release_key/
+firmware/release/
+firmware/card_raw/
+firmware/card_files/

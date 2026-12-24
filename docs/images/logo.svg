@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 90" role="img" aria-label="jRadar">
+<g fill="none" stroke="#2e9e5b" stroke-width="3"><circle cx="45" cy="45" r="40"/><circle cx="45" cy="45" r="20"/></g>
+<path transform="translate(45 45) rotate(45)" fill="#f0b400" d="M0-24c2 0 3 3 3 6v9L22 4v5L3 4v11l6 5v4l-9-3-9 3v-4l6-5V4L-22 9V4L-3-9v-9c0-3 1-6 3-6z"/>
+<text x="100" y="64" font-family="Montserrat,Segoe UI,Helvetica,Arial,sans-serif" font-weight="600" font-size="56"><tspan fill="#2e9e5b">j</tspan><tspan fill="#8594a0">Radar</tspan></text>
+</svg>

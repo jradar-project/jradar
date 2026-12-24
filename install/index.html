@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install jRadar</title>
+<!-- ESP Web Tools (Apache 2.0) talks to the board: https://esphome.github.io/esp-web-tools/ -->
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+body{font:17px/1.6 system-ui,sans-serif;background:#0a0f14;color:#e8f0f2;max-width:40rem;margin:0 auto;padding:2rem 1.2rem}
+h1 span,a{color:#2e9e5b}h1{font-size:2.2rem;margin:0}li{margin:.6rem 0}
+.box{background:#1b2430;border-radius:.7rem;padding:1.2rem 1.4rem;margin:1.5rem 0}
+button{font:inherit;background:#2e9e5b;color:#fff;border:0;border-radius:.5rem;padding:.7rem 1.6rem;cursor:pointer}
+.warn{color:#ffd23f}
+</style>
+</head>
+<body>
+<h1><span>j</span>Radar</h1><p>The open flight radar for your desk.</p>
+<div class="box">
+<ol>
+<li>Is it the board <b>JC2432W328C</b>? Others do not work, <a href="https://github.com/jradar-project/jradar/blob/main/docs/INSTALL.md#which-board">how to tell</a>.</li>
+<li>Connect it to this PC with a USB data cable.</li>
+<li>Click the button and choose the port, often called "USB Serial" or "CH340".</li>
+</ol>
+<esp-web-install-button manifest="manifest.json">
+<button slot="activate">Install jRadar</button>
+<p slot="unsupported" class="warn">This browser cannot talk to USB devices. Please open this page with Chrome, Edge or Firefox (151 or newer) on a PC. Chrome on Android may work, too, but we have not tested it. Safari and iPhones do not work.</p>
+<p slot="not-allowed" class="warn">The page has to be opened over HTTPS.</p>
+</esp-web-install-button>
+</div>
+<p>Then: gear, System, WiFi. <a href="https://github.com/jradar-project/jradar/blob/main/docs/INSTALL.md">All steps and help</a></p>
+<p>The firmware contains <a href="https://github.com/jradar-project/jradar/blob/main/THIRD_PARTY.md">software and fonts of others</a>, with their licenses. The <a href="https://github.com/jradar-project/jradar">source code</a> is public.</p>
+</body>
+</html>
