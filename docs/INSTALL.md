@@ -47,7 +47,7 @@ The device then asks for everything it needs. Each step can be skipped and done 
 | Step | Later |
 |---|---|
 | **WiFi:** choose your network and type the password. Only 2.4 GHz networks appear | gear, *System*, *WiFi* |
-| **SD card:** loads the files for map, search and routes (35 MB, some minutes). Updates need a card, too | *System*, *Updates*, *Load them* |
+| **SD card:** loads the files for map, search and routes (35 MB, about 10 minutes, the radar can be used meanwhile). Updates need a card, too | *System*, *Updates*, *Load them* |
 | **Where are you?** A city, an airport code or coordinates | *Map*, *Center* |
 
 *System*, *Factory settings* erases WiFi, password, favorites and all settings, for example before you give the device away.
