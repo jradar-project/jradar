@@ -77,6 +77,8 @@ constexpr Credit kCredits[] = {
     {"FONT", "Montserrat, Noto Sans Mono (SIL Open Font License), symbols: Font Awesome Free"},
 };
 // The pages of the first start, see ui/first_setup.
+constexpr const char* kSlogan = "The open flight radar for your desk.";
+constexpr const char* kSetupTouch = "Touch to continue";
 constexpr const char* kSetupTitleWelcome = "Welcome to jRadar";
 constexpr const char* kSetupWelcome = "See the aircraft around you, live. The data come over the internet, so WiFi is needed first.";
 constexpr const char* kSetupWifi = "Connect to WiFi";

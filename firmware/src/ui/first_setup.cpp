@@ -13,10 +13,12 @@
 #include "ui/ui.hpp"
 #include "update/updater.hpp"
 
+LV_FONT_DECLARE(font_logo)
+
 namespace first_setup {
 namespace {
 
-enum Step : uint8_t { Welcome, Files, Place, Try, kSteps };
+enum Step : int8_t { Logo = -1, Welcome, Files, Place, Try, kSteps };
 Step step = Welcome;
 bool running = false;
 bool loading = false;  // the user wants the files
@@ -86,6 +88,34 @@ void addButtons(lv_obj_t* screen, const char* first, lv_event_cb_t onFirst, cons
 }
 
 void skip(lv_event_t*) { next(); }
+
+// The logo as in the README, and after two seconds how to go on.
+void logo(lv_obj_t* screen) {
+  struct Part { const char* glyph; uint32_t color; int x; };
+  // the font has one glyph for each color of the picture, see tools/make_logo.py
+  static constexpr Part kParts[] = {{"a", 0x2E9E5B, 28}, {"b", 0xF0B400, 28}, {"c", 0x2E9E5B, 120}, {"d", 0x8594A0, 135}};
+  for (const auto& p : kParts) {
+    lv_obj_t* label = lv_label_create(screen);
+    lv_label_set_text_static(label, p.glyph);
+    lv_obj_set_style_text_font(label, &font_logo, 0);
+    lv_obj_set_style_text_color(label, lv_color_hex(p.color), 0);
+    lv_obj_set_pos(label, p.x, 44);
+  }
+  lv_obj_t* slogan = lv_label_create(screen);
+  lv_label_set_text_static(slogan, text::kSlogan);
+  lv_obj_align(slogan, LV_ALIGN_TOP_MID, 0, 142);
+
+  static lv_obj_t* hint;
+  hint = lv_label_create(screen);
+  lv_label_set_text_static(hint, text::kSetupTouch);
+  lv_obj_set_style_text_color(hint, lv_color_hex(theme::current().textMuted), 0);
+  lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, 196);
+  lv_obj_set_hidden(hint, true);
+  ui::addTimer(screen, [] { lv_obj_set_hidden(hint, false); }, 2000);
+  lv_obj_add_event_cb(screen, [](lv_event_t*) {
+    if (!lv_obj_is_hidden(hint)) next();
+  }, LV_EVENT_CLICKED, nullptr);
+}
 
 void welcome(lv_obj_t* screen) {
   addText(screen, 48, text::kSetupWelcome);
@@ -179,7 +209,7 @@ void tick() {
 bool needed() { return settings::setupOpen() || !hasNetwork(); }
 
 void start() {
-  step = Welcome;
+  step = hasNetwork() ? Welcome : Logo;  // not again if the setup was interrupted
   running = true;
   loading = waiting = saidLater = false;
   settings::setSetupOpen(true);
@@ -192,6 +222,10 @@ void networkFound() {
 
 void build(lv_obj_t* screen) {
   static constexpr const char* kTitles[kSteps] = {text::kSetupTitleWelcome, text::kSdCard, text::kSetupTitlePlace, nullptr};
+  if (step == Logo) {
+    logo(screen);
+    return;
+  }
   shown = present();
   progress = nullptr;
   lv_obj_t* title = lv_label_create(screen);

@@ -135,7 +135,7 @@ class DebugConsole {
       Serial.printf("ip %s\n", wifi_.ip().c_str());
       ok = true;
     } else if (sscanf(line_, "setup %d", &a) == 1) {
-      ok = a >= 0 && a < 4;
+      ok = a >= -1 && a < 4;
       if (ok) first_setup::test(a);
     } else if (sscanf(line_, "nocard %d", &a) == 1) {
       sd_card::pretend(sd_card::State(a));

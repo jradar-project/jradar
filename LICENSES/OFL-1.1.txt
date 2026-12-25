@@ -1,4 +1,4 @@
-Montserrat, as converted by LVGL:
+Montserrat, as converted by LVGL, and converted for the logo (firmware/src/ui/font_logo.c):
 Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
 
 Noto Sans Mono, converted for the MCDU pages (firmware/src/ui/font_mcdu.c):
